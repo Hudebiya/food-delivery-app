@@ -42,9 +42,7 @@ export default function OrderSuccess() {
         </div>
         <div className="flex justify-between text-sm">
           <span className="text-ink/60">Payment</span>
-          <span className="font-semibold">
-            {state.payment === "cod" ? "Cash on Delivery" : "Card (demo)"}
-          </span>
+          <span className="font-semibold">Cash on Delivery</span>
         </div>
         <div className="flex justify-between pt-3 border-t border-sage/30">
           <span className="font-semibold">Total</span>
@@ -52,12 +50,20 @@ export default function OrderSuccess() {
         </div>
       </div>
 
-      <Link
-        to="/"
-        className="inline-block mt-10 bg-deep text-white px-10 py-3.5 rounded-full hover:bg-leaf transition"
-      >
-        Continue Shopping
-      </Link>
+      <div className="mt-10 flex flex-wrap justify-center gap-3">
+        <Link
+          to={`/orders/${encodeURIComponent(state.orderId)}`}
+          className="inline-block rounded-full bg-sage px-8 py-3.5 font-semibold text-night transition hover:bg-amber-200"
+        >
+          Track Order
+        </Link>
+        <Link
+          to="/"
+          className="inline-block rounded-full bg-deep px-8 py-3.5 text-white transition hover:bg-leaf"
+        >
+          Continue Shopping
+        </Link>
+      </div>
     </div>
   );
 }

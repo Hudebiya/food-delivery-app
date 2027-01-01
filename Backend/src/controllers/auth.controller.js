@@ -10,7 +10,8 @@ const cookieOptions = {
 
 async function registerUser(req, res) {
    try {
-    const { username,email, password } = req.body;
+    const { username, password } = req.body;
+    const email = req.body.email.trim().toLowerCase();
 
     const userAlreadyExists= await userModel.findOne({
         $or:[
@@ -48,13 +49,14 @@ async function registerUser(req, res) {
 }
 
 async function loginUser(req, res) {
-    const {username, email, password } = req.body;
-    const user = await userModel.findOne({
-        $or:[
-            {username},
-            {email}
-        ]
-    })
+    const { username, password } = req.body;
+    const email = req.body.email.trim().toLowerCase();
+    const loginConditions = [];
+    if (username) loginConditions.push({ username });
+    if (email) loginConditions.push({ email });
+    const user = loginConditions.length
+        ? await userModel.findOne({ $or: loginConditions })
+        : null;
 
     if(!user){
         return res.status(404).json({

@@ -1,11 +1,14 @@
-import { useEffect, useState } from "react";
-import { API_URL } from "../config.js";
+import { useEffect, useMemo } from "react";
+import { Link } from "react-router-dom";
+import { getOrders } from "../services/orderService";
 import { useToast } from "../context/ToastContext";
+import { useAuth } from "../context/auth-context";
 
 const statusStyles = {
   pending: "bg-amber-950/60 text-amber-200",
-  accepted: "bg-green-950/60 text-green-300",
-  declined: "bg-red-950/60 text-red-300",
+  preparing: "bg-orange-950/60 text-orange-200",
+  "out for delivery": "bg-blue-950/60 text-blue-200",
+  delivered: "bg-green-950/60 text-green-300",
 };
 
 function formatDate(value) {
@@ -15,61 +18,28 @@ function formatDate(value) {
 
 export default function Orders() {
   const { showToast } = useToast();
-  const [orders, setOrders] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState("");
+  const { user } = useAuth();
+  const accountId = String(user?._id ?? user?.id ?? user?.email ?? "authenticated");
+  const { orders, error } = useMemo(() => {
+    try {
+      return { orders: getOrders(accountId), error: "" };
+    } catch (loadError) {
+      return {
+        orders: [],
+        error: loadError.message || "Unable to load your orders.",
+      };
+    }
+  }, [accountId]);
 
   useEffect(() => {
-    let active = true;
-
-    const loadOrders = async () => {
-      try {
-        const response = await fetch(`${API_URL}/api/orders/my`, {
-          credentials: "include",
-        });
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok) {
-          throw new Error(data.message || "Unable to load your orders.");
-        }
-        if (!Array.isArray(data.orders)) {
-          throw new Error("Invalid orders response.");
-        }
-
-        if (active) {
-          setOrders(
-            [...data.orders].sort(
-              (first, second) =>
-                new Date(second.createdAt).getTime() -
-                new Date(first.createdAt).getTime()
-            )
-          );
-        }
-      } catch (requestError) {
-        if (active) {
-          const message = requestError.message || "Unable to load your orders.";
-          setError(message);
-          showToast(message, "error");
-        }
-      } finally {
-        if (active) setIsLoading(false);
-      }
-    };
-
-    loadOrders();
-    return () => {
-      active = false;
-    };
-  }, [showToast]);
+    if (error) showToast(error, "error");
+  }, [error, showToast]);
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-12">
       <h1 className="font-display text-4xl font-bold mb-8">My Orders</h1>
 
-      {isLoading ? (
-        <p className="text-center py-16 text-ink/60" role="status">
-          Loading your orders...
-        </p>
-      ) : error ? (
+      {error ? (
         <p className="text-center py-16 text-red-300">{error}</p>
       ) : orders.length === 0 ? (
         <p className="text-center py-16 text-ink/60">You have no orders yet.</p>
@@ -86,13 +56,18 @@ export default function Orders() {
               >
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
-                    <p className="font-semibold">Order #{order._id}</p>
+                    <Link
+                      to={`/orders/${encodeURIComponent(order._id)}`}
+                      className="font-semibold hover:text-sage"
+                    >
+                      Order #{order._id}
+                    </Link>
                     <p className="text-sm text-ink/60 mt-1">
                       {formatDate(order.createdAt)}
                     </p>
                   </div>
                   <span
-                    className={`rounded-full px-3 py-1 text-xs font-semibold capitalize ${badgeStyle}`}
+                    className={`rounded-full px-3 py-1 text-xs font-semibold ${badgeStyle}`}
                   >
                     {status}
                   </span>
@@ -130,6 +105,12 @@ export default function Orders() {
                     ${Number(order.totalAmount).toFixed(2)}
                   </span>
                 </div>
+                <Link
+                  to={`/orders/${encodeURIComponent(order._id)}`}
+                  className="mt-4 inline-flex text-sm font-semibold text-sage hover:text-amber-200"
+                >
+                  Track order
+                </Link>
               </article>
             );
           })}

@@ -46,7 +46,7 @@ export default function Login() {
 
     setIsLoading(true);
     try {
-      await login(formData);
+      await login({ ...formData, email: formData.email.trim() });
       const requestedPath = location.state?.from?.pathname;
       const returnPath =
         typeof requestedPath === "string" &&
