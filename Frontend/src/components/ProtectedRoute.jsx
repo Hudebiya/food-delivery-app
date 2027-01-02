@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../context/auth-context";
 import { useToast } from "../context/ToastContext";
+import { isAdminUser } from "../config.js";
 
 export default function ProtectedRoute({ guestOnly = false, adminOnly = false, children }) {
   const { user, isLoading } = useAuth();
@@ -30,7 +31,7 @@ export default function ProtectedRoute({ guestOnly = false, adminOnly = false, c
     return <Navigate to="/login" replace state={{ from: location }} />;
   }
 
-  if (adminOnly && user.role !== "admin") {
+  if (adminOnly && !isAdminUser(user)) {
     return <Navigate to="/" replace />;
   }
 

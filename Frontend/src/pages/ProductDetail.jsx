@@ -3,11 +3,12 @@ import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Minus, Plus, ShoppingBag } from "lucide-react";
 import { useCart } from "../context/CartContext";
 import ProductCard from "../components/ProductCard";
-import foodItems from "../data/foodItems";
+import { useMenuItems } from "../services/menuService";
 
 export default function ProductDetail() {
   const { id } = useParams();
   const { addToCart, cart, isBusy } = useCart();
+  const foodItems = useMenuItems();
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
   const product = foodItems.find((item) => item.id === id);

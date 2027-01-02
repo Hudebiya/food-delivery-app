@@ -74,6 +74,9 @@ export default function Cart() {
                     {item.name}
                   </Link>
                   <p className="text-sage font-bold mt-1">${item.price.toFixed(2)} each</p>
+                  {item.isAvailable === false && (
+                    <p className="mt-1 text-sm font-semibold text-red-300">Currently unavailable</p>
+                  )}
 
                   <div className="inline-flex items-center gap-3 mt-3 bg-mist rounded-full px-2 py-1">
                     <button
@@ -134,7 +137,13 @@ export default function Cart() {
 
           <Link
   to="/checkout"
-  className="block text-center w-full mt-6 bg-sage text-night font-semibold py-3.5 rounded-full hover:bg-amber-200 transition"
+  aria-disabled={cart.some((item) => item.isAvailable === false)}
+  onClick={(event) => {
+    if (cart.some((item) => item.isAvailable === false)) event.preventDefault();
+  }}
+  className={`block text-center w-full mt-6 bg-sage text-night font-semibold py-3.5 rounded-full hover:bg-amber-200 transition ${
+    cart.some((item) => item.isAvailable === false) ? "pointer-events-none opacity-50" : ""
+  }`}
 >
   Checkout
 </Link>

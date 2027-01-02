@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Check, Circle, PackageCheck } from "lucide-react";
 import { getOrderById } from "../services/orderService";
@@ -25,20 +25,44 @@ export default function OrderStatus() {
   const { user } = useAuth();
   const { showToast } = useToast();
   const accountId = String(user?._id ?? user?.id ?? user?.email ?? "authenticated");
-  const { order, error } = useMemo(() => {
-    try {
-      return { order: getOrderById(orderId, accountId), error: "" };
-    } catch (loadError) {
-      return {
-        order: null,
-        error: loadError.message || "Unable to load this order.",
-      };
-    }
+  const [order, setOrder] = useState(null);
+  const [error, setError] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const refreshOrder = () => {
+      try {
+        setOrder(getOrderById(orderId, accountId));
+        setError("");
+      } catch (loadError) {
+        setOrder(null);
+        setError(loadError.message || "Unable to load this order.");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    const refreshStorage = (event) => {
+      if (!event.key || event.key.startsWith("foodOrders:")) refreshOrder();
+    };
+
+    refreshOrder();
+    window.addEventListener("food-orders:updated", refreshOrder);
+    window.addEventListener("storage", refreshStorage);
+    window.addEventListener("focus", refreshOrder);
+    return () => {
+      window.removeEventListener("food-orders:updated", refreshOrder);
+      window.removeEventListener("storage", refreshStorage);
+      window.removeEventListener("focus", refreshOrder);
+    };
   }, [accountId, orderId]);
 
   useEffect(() => {
     if (error) showToast(error, "error");
   }, [error, showToast]);
+
+  if (isLoading) {
+    return <p className="py-24 text-center text-ink/60" role="status">Loading order status...</p>;
+  }
 
   if (error || !order) {
     return (

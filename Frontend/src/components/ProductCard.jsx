@@ -13,12 +13,8 @@ export default function ProductCard({ product }) {
 
   return (
     <motion.article
-      initial={{ opacity: 0, y: 24 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-40px" }}
-      transition={{ duration: 0.35 }}
       whileHover={{ y: -5 }}
-      className="group overflow-hidden rounded-3xl border border-white/10 bg-surface shadow-sm transition-shadow hover:shadow-xl hover:shadow-black/30"
+      className="food-card group overflow-hidden rounded-3xl border border-white/10 bg-surface shadow-sm transition-shadow hover:shadow-xl hover:shadow-black/30"
     >
       <Link
         to={`/product/${productId}`}

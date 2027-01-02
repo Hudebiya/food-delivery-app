@@ -9,6 +9,7 @@ import {
 import { API_URL } from "../config.js";
 import { useAuth } from "./auth-context";
 import { useToast } from "./ToastContext";
+import { useMenuItems } from "../services/menuService";
 
 const CartContext = createContext();
 const CART_URL = `${API_URL}/api/cart`;
@@ -62,6 +63,7 @@ export const useCart = () => useContext(CartContext);
 export function CartProvider({ children }) {
   const { user, isLoading: isAuthLoading } = useAuth();
   const { showToast } = useToast();
+  const menuItems = useMenuItems();
   const [cart, setCart] = useState(readGuestCart);
   const [foodCart, setFoodCart] = useState(readFoodCart);
   const [loadedAccountKey, setLoadedAccountKey] = useState(null);
@@ -340,7 +342,13 @@ export function CartProvider({ children }) {
   };
 
   const visibleCart = user && loadedAccountKey !== accountKey ? [] : cart;
-  const combinedCart = [...visibleCart, ...foodCart];
+  const currentMenuCart = foodCart.map((entry) => {
+    const menuItem = menuItems.find((item) => item.id === entry._id);
+    return menuItem
+      ? { ...entry, ...menuItem, _id: menuItem.id }
+      : { ...entry, isAvailable: false };
+  });
+  const combinedCart = [...visibleCart, ...currentMenuCart];
   const cartCount = combinedCart.reduce((sum, item) => sum + item.qty, 0);
   const cartTotal = combinedCart.reduce((sum, item) => sum + item.price * item.qty, 0);
 

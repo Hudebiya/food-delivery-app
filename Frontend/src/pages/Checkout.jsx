@@ -37,6 +37,7 @@ export default function Checkout() {
 
   const shipping = cartTotal >= 25 ? 0 : 2.99;
   const total = cartTotal + shipping;
+  const hasUnavailableItems = cart.some((item) => item.isAvailable === false);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -70,6 +71,7 @@ export default function Checkout() {
           name: form.name.trim(),
           phone: form.phone.trim(),
           address: form.address.trim(),
+          email: user?.email || "",
         },
         items: cart,
         subtotal: cartTotal,
@@ -124,6 +126,21 @@ export default function Checkout() {
           className="inline-block mt-8 bg-deep text-white px-8 py-3 rounded-full hover:bg-leaf transition"
         >
           Browse the menu
+        </Link>
+      </div>
+    );
+  }
+
+  if (hasUnavailableItems) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-24 text-center">
+        <h2 className="font-display text-3xl font-bold">An item is unavailable</h2>
+        <p className="mt-2 text-ink/60">Remove unavailable items from your cart before checking out.</p>
+        <Link
+          to="/cart"
+          className="mt-8 inline-block rounded-full bg-deep px-8 py-3 text-white transition hover:bg-leaf"
+        >
+          Return to cart
         </Link>
       </div>
     );

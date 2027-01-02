@@ -1,17 +1,53 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { UtensilsCrossed, LogOut, Menu, ShoppingBag, X } from "lucide-react";
+import gsap from "gsap";
+import { useGSAP } from "@gsap/react";
 import { useAuth } from "../context/auth-context";
 import { useCart } from "../context/CartContext";
 import { useToast } from "../context/ToastContext";
+import { isAdminUser } from "../config.js";
 import { motion } from "framer-motion";
+
+gsap.registerPlugin(useGSAP);
 
 export default function Header() {
   const { user, logout } = useAuth();
   const { cartCount, clearCart } = useCart();
   const { showToast } = useToast();
   const navigate = useNavigate();
+  const headerRef = useRef(null);
+  const previousCartCount = useRef(cartCount);
   const [menuOpen, setMenuOpen] = useState(false);
+  const isAdmin = isAdminUser(user);
+
+  useGSAP(
+    () => {
+      if (cartCount <= previousCartCount.current) {
+        previousCartCount.current = cartCount;
+        return;
+      }
+
+      previousCartCount.current = cartCount;
+      const media = gsap.matchMedia();
+      media.add("(prefers-reduced-motion: no-preference)", () => {
+        gsap.to(gsap.utils.toArray(".cart-icon", headerRef.current), {
+          scale: 1.16,
+          duration: 0.14,
+          repeat: 1,
+          yoyo: true,
+          ease: "power1.out",
+          clearProps: "transform",
+        });
+      });
+      return () => media.revert();
+    },
+    {
+      scope: headerRef,
+      dependencies: [cartCount],
+      revertOnUpdate: true,
+    }
+  );
 
   const linkStyle = ({ isActive }) =>
     `relative font-medium transition hover:text-sage ${
@@ -25,7 +61,7 @@ export default function Header() {
       aria-label={`Cart, ${cartCount} items`}
       className={`${linkStyle} inline-flex items-center gap-2`}
     >
-      <span className="relative inline-flex">
+      <span className="cart-icon relative inline-flex">
         <ShoppingBag size={mobile ? 18 : 19} />
         {cartCount > 0 && (
           <motion.span
@@ -58,7 +94,7 @@ export default function Header() {
   const username = user?.name || user?.username || user?.email;
 
   return (
-    <header className="sticky top-0 z-50 bg-night/90 backdrop-blur-md border-b border-white/10">
+    <header ref={headerRef} className="sticky top-0 z-50 bg-night/90 backdrop-blur-md border-b border-white/10">
       <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
         <Link to="/" className="flex items-center gap-2">
           <span className="w-9 h-9 rounded-xl bg-linear-to-br from-leaf to-sage flex items-center justify-center">
@@ -74,7 +110,7 @@ export default function Header() {
             <nav className="hidden items-center gap-8 md:flex">
               <NavLink to="/" className={linkStyle}>Home</NavLink>
               <NavLink to="/orders" className={linkStyle}>My Orders</NavLink>
-              {user.role === "admin" && <NavLink to="/admin/orders" className={linkStyle}>Admin</NavLink>}
+              {isAdmin && <NavLink to="/admin" className={linkStyle}>Admin</NavLink>}
               {cartLink()}
             </nav>
 
@@ -96,7 +132,7 @@ export default function Header() {
                 aria-label={`Open cart, ${cartCount} items`}
                 className="relative rounded-full bg-white/10 p-2.5 text-white transition hover:bg-leaf"
               >
-                <ShoppingBag size={20} />
+                <ShoppingBag className="cart-icon" size={20} />
                 {cartCount > 0 && (
                   <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-sage px-1 text-xs font-bold text-night">
                     {cartCount}
@@ -125,8 +161,8 @@ export default function Header() {
           <div className="flex flex-col gap-4">
             <NavLink to="/" onClick={() => setMenuOpen(false)} className={linkStyle}>Home</NavLink>
             <NavLink to="/orders" onClick={() => setMenuOpen(false)} className={linkStyle}>My Orders</NavLink>
-            {user.role === "admin" && (
-              <NavLink to="/admin/orders" onClick={() => setMenuOpen(false)} className={linkStyle}>Admin</NavLink>
+            {isAdmin && (
+              <NavLink to="/admin" onClick={() => setMenuOpen(false)} className={linkStyle}>Admin</NavLink>
             )}
             {cartLink(true)}
             <button
